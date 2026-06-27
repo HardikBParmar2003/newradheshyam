@@ -1,0 +1,20 @@
+version: '3.9'
+
+services:
+  evolution:
+    image: evolution-api:latest   # replace with the actual image name you use
+    container_name: evolution
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # 👉 Your WhatsApp Business sender number (include the leading +)
+      - EVO_SENDER_NUMBER=+919023135058
+    # If the image expects a config file you can mount it, e.g.:
+    # volumes:
+    #   - ./evolution-config.json:/app/config.json
+
+# Optional network so your server can resolve the container by name
+networks:
+  default:
+    name: radheshyam-network

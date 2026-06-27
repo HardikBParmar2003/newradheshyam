@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id             BigInt   @id @default(autoincrement())
+  name           String   @db.VarChar(100)
+  email          String?  @unique @db.VarChar(150)
+  mobile         String   @unique @db.VarChar(15)
+  password_hash  String?  @db.VarChar(255)
+  role           String?  @default("customer") @db.VarChar(30)
+  cust_type      String?  @default("online") @db.VarChar(30)
+  avatar_url     String?  @db.Text
+  created_at     DateTime @default(now()) @db.Timestamptz
+  updated_at     DateTime @default(now()) @updatedAt @db.Timestamptz
+
+  cart_items        CartItem[]
+  orders            Order[]
+  eye_prescriptions EyePrescription[]
+  reminders_log     ReminderLog[]
+
+  @@map("users")
+}
+
+model Product {
+  id                      BigInt   @id @default(autoincrement())
+  name                    String   @db.VarChar(150)
+  brand                   String   @db.VarChar(100)
+  sku                     String   @unique @db.VarChar(50)
+  description             String?  @db.Text
+  frame_type              String   @db.VarChar(50)
+  material                String   @db.VarChar(50)
+  shape                   String   @db.VarChar(50)
+  gender                  String   @db.VarChar(30)
+  color                   String?  @db.VarChar(50)
+  price                   Decimal  @db.Decimal(10, 2)
+  stock_quantity          Int      @default(0)
+  image_url               String?  @db.Text
+  image_gallery           Json?    @default("[]")
+  default_reminder_months Int      @default(12)
+  virtual_tryon_model_url String?  @db.Text
+  ar_overlay_metadata     Json?
+  is_active               Boolean? @default(true)
+  created_at              DateTime @default(now()) @db.Timestamptz
+  updated_at              DateTime @default(now()) @updatedAt @db.Timestamptz
+
+  cart_items  CartItem[]
+  order_items OrderItem[]
+
+  @@index([brand])
+  @@index([price])
+  @@map("products")
+}
+
+model CartItem {
+  id         BigInt   @id @default(autoincrement())
+  user_id    BigInt
+  product_id BigInt
+  quantity   Int      @default(1)
+  created_at DateTime @default(now()) @db.Timestamptz
+
+  user    User    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, product_id])
+  @@index([user_id])
+  @@map("cart_items")
+}
+
+model Order {
+  id              BigInt   @id @default(autoincrement())
+  user_id         BigInt
+  ord_type        String   @db.VarChar(30)
+  status          String?  @default("pending") @db.VarChar(50)
+  frame_price     Decimal  @default(0.00) @db.Decimal(10, 2)
+  glass_price     Decimal  @default(0.00) @db.Decimal(10, 2)
+  discount        Decimal? @default(0.00) @db.Decimal(10, 2)
+  total_price     Decimal  @db.Decimal(10, 2)
+  pay_status      String?  @default("pending") @db.VarChar(50)
+  pay_method      String   @db.VarChar(50)
+  transaction_id  String?  @db.VarChar(100)
+  reminder_months Int      @default(12)
+  reminder_date   DateTime @db.Date
+  reminder_sent   Boolean? @default(false)
+  admin_notes     String?  @db.Text
+  created_at      DateTime @default(now()) @db.Timestamptz
+  updated_at      DateTime @default(now()) @updatedAt @db.Timestamptz
+
+  user              User              @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  order_items       OrderItem[]
+  eye_prescriptions EyePrescription[]
+  reminders_log     ReminderLog[]
+
+  @@index([user_id])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                BigInt   @id @default(autoincrement())
+  order_id          BigInt
+  product_id        BigInt?
+  quantity          Int      @default(1)
+  unit_price        Decimal  @db.Decimal(10, 2)
+  custom_frame_name String?  @db.VarChar(150)
+  glass_type        String?  @db.VarChar(100)
+  created_at        DateTime @default(now()) @db.Timestamptz
+
+  order   Order    @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [product_id], references: [id], onDelete: SetNull)
+
+  @@index([order_id])
+  @@map("order_items")
+}
+
+model EyePrescription {
+  id                BigInt   @id @default(autoincrement())
+  user_id           BigInt?
+  order_id          BigInt?
+  od_sphere         Decimal? @db.Decimal(10, 2)
+  od_cylinder       Decimal? @db.Decimal(10, 2)
+  od_axis           Int?
+  od_add            Decimal? @db.Decimal(10, 2)
+  od_pd             Decimal? @db.Decimal(10, 2)
+  os_sphere         Decimal? @db.Decimal(10, 2)
+  os_cylinder       Decimal? @db.Decimal(10, 2)
+  os_axis           Int?
+  os_add            Decimal? @db.Decimal(10, 2)
+  os_pd             Decimal? @db.Decimal(10, 2)
+  prescription_date DateTime @default(now()) @db.Date
+  prescribed_by     String?  @db.VarChar(150)
+  notes             String?  @db.Text
+  created_at        DateTime @default(now()) @db.Timestamptz
+
+  user  User?  @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  order Order? @relation(fields: [order_id], references: [id], onDelete: SetNull)
+
+  @@index([user_id])
+  @@map("eye_prescriptions")
+}
+
+model ReminderLog {
+  id              BigInt    @id @default(autoincrement())
+  user_id         BigInt
+  order_id        BigInt
+  scheduled_date  DateTime  @db.Date
+  sent_date       DateTime? @db.Timestamptz
+  status          String?   @default("scheduled") @db.VarChar(30)
+  message_content String    @db.Text
+  channel         String?   @default("sms") @db.VarChar(30)
+  created_at      DateTime  @default(now()) @db.Timestamptz
+
+  user  User  @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  order Order @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@map("reminders_log")
+}
